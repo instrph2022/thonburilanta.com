@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { useLanguage } from "@/context/LanguageContext";
 import { Phone, MessageCircle, MapPin, Clock } from "lucide-react";
+import { trackEvent } from "@/utils/gtm";
 
 export default function Footer() {
   const { t } = useLanguage();
@@ -23,60 +24,51 @@ export default function Footer() {
                 />
               </div>
             </Link>
-            <p className="text-[12px] leading-relaxed text-white/50 max-w-[280px] mt-2">
-              {t("footBrandDesc")}
+            <p className="text-[12.5px] text-white/40 leading-relaxed font-sans max-w-xs mt-2">
+              {t("footDesc")}
             </p>
           </div>
 
           {/* Quick Links */}
-          <div className="flex flex-col">
-            <h5 className="text-[10px] tracking-[1.5px] uppercase text-white/40 font-bold mb-4">
-              Navigation
+          <div>
+            <h5 className="text-[11px] font-bold uppercase text-white/90 tracking-wider mb-4 font-sans">
+              {t("footQuickLinks")}
             </h5>
-            <div className="flex flex-col gap-2">
-              <Link href="/#families" className="text-[12.5px] text-white/50 hover:text-white transition-colors decoration-transparent">
+            <div className="flex flex-col gap-2.5 text-[12.5px] font-medium">
+              <Link href="/#families" className="hover:text-white transition-colors decoration-transparent">
                 {t("navFamilies")}
               </Link>
-              <Link href="/#services" className="text-[12.5px] text-white/50 hover:text-white transition-colors decoration-transparent">
+              <Link href="/#services" className="hover:text-white transition-colors decoration-transparent">
                 {t("navServices")}
               </Link>
-              <Link href="/packages" className="text-[12.5px] text-white/50 hover:text-white transition-colors decoration-transparent">
+              <Link href="/packages" className="hover:text-white transition-colors decoration-transparent">
                 {t("navPackages")}
               </Link>
-              <Link href="/#insurance" className="text-[12.5px] text-white/50 hover:text-white transition-colors decoration-transparent">
+              <Link href="/#insurance" className="hover:text-white transition-colors decoration-transparent">
                 {t("navInsurance")}
-              </Link>
-              <Link href="/faq" className="text-[12.5px] text-white/50 hover:text-white transition-colors decoration-transparent">
-                {t("navFaq")}
               </Link>
             </div>
           </div>
 
-          {/* Clinical Links */}
-          <div className="flex flex-col">
-            <h5 className="text-[10px] tracking-[1.5px] uppercase text-white/40 font-bold mb-4">
-              Clinic
+          {/* Support */}
+          <div>
+            <h5 className="text-[11px] font-bold uppercase text-white/90 tracking-wider mb-4 font-sans">
+              Support
             </h5>
-            <div className="flex flex-col gap-2">
-              <Link href="/#doctors" className="text-[12.5px] text-white/50 hover:text-white transition-colors decoration-transparent">
-                {t("footLinksDoc")}
-              </Link>
-              <Link href="/#careers" className="text-[12.5px] text-white/50 hover:text-white transition-colors decoration-transparent">
-                {t("footLinksCareer")}
+            <div className="flex flex-col gap-2.5 text-[12.5px] font-medium">
+              <Link href="/faq" className="hover:text-white transition-colors decoration-transparent">
+                {t("navFaq")}
               </Link>
               <Link href="/#contact-form" className="text-[12.5px] text-white/50 hover:text-white transition-colors decoration-transparent">
-                {t("footLinksContact")}
-              </Link>
-              <Link href="/#privacy" className="text-[12.5px] text-white/50 hover:text-white transition-colors decoration-transparent">
-                {t("footLinksPrivacy")}
+                {t("navBook")}
               </Link>
             </div>
           </div>
 
           {/* Contact Details */}
-          <div className="flex flex-col gap-3">
-            <h5 className="text-[10px] tracking-[1.5px] uppercase text-white/40 font-bold mb-4">
-              Contact
+          <div>
+            <h5 className="text-[11px] font-bold uppercase text-white/90 tracking-wider mb-4 font-sans">
+              {t("footContact")}
             </h5>
             <div className="flex flex-col gap-2 text-[12px] text-white/60">
               <div className="flex items-start gap-2">
@@ -89,7 +81,11 @@ export default function Footer() {
               </div>
               <div className="flex items-center gap-2">
                 <Phone className="w-4 h-4 text-teal-brand shrink-0" />
-                <a href="tel:+66815697890" className="text-white/70 hover:text-white decoration-transparent">
+                <a
+                  href="tel:+66815697890"
+                  onClick={() => trackEvent("click_phone", { location: "footer_info" })}
+                  className="text-white/70 hover:text-white decoration-transparent"
+                >
                   081-569-7890
                 </a>
               </div>
@@ -116,6 +112,7 @@ export default function Footer() {
       <div className="fixed bottom-0 left-0 right-0 z-[300] bg-white/95 backdrop-blur-md border-t border-border md:hidden flex items-center justify-between p-3 gap-2 shadow-2xl">
         <a
           href="tel:+66815697890"
+          onClick={() => trackEvent("click_phone", { location: "footer_sticky_mobile" })}
           className="flex-1 flex items-center justify-center gap-1.5 bg-red-soft text-white py-2.5 px-3 rounded-xl text-[12px] font-bold shadow-sm active:scale-95 transition-all decoration-transparent"
         >
           <Phone className="w-3.5 h-3.5 animate-pulse" />
@@ -126,6 +123,7 @@ export default function Footer() {
           href="https://wa.me/66815697890"
           target="_blank"
           rel="noopener noreferrer"
+          onClick={() => trackEvent("click_whatsapp", { location: "footer_sticky_mobile" })}
           className="flex-1 flex items-center justify-center gap-1.5 bg-[#25D366] text-white py-2.5 px-3 rounded-xl text-[12px] font-bold shadow-sm active:scale-95 transition-all decoration-transparent"
         >
           <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24">
@@ -138,6 +136,7 @@ export default function Footer() {
           href="https://line.me/R/ti/p/%40thonburilanta"
           target="_blank"
           rel="noopener noreferrer"
+          onClick={() => trackEvent("click_line", { location: "footer_sticky_mobile" })}
           className="flex-1 flex items-center justify-center gap-1 bg-[#06C755] text-white py-2.5 px-3 rounded-xl text-[12px] font-bold shadow-sm active:scale-95 transition-all decoration-transparent"
         >
           <span className="font-extrabold text-[11px] tracking-tight">LINE Chat</span>

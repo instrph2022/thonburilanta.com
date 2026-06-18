@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useLanguage } from "@/context/LanguageContext";
 import { Menu, X, PhoneCall, Globe } from "lucide-react";
+import { trackEvent } from "@/utils/gtm";
 
 export default function Navbar() {
   const { language, setLanguage, t } = useLanguage();
@@ -64,6 +65,7 @@ export default function Navbar() {
             href="https://wa.me/66815697890"
             target="_blank"
             rel="noopener noreferrer"
+            onClick={() => trackEvent("click_whatsapp", { location: "navbar_desktop" })}
             className="flex items-center gap-1.5 bg-[#25D366] text-white border-0 px-3.5 py-2 rounded-lg text-[12px] font-bold cursor-pointer hover:opacity-90 transition-all decoration-transparent shrink-0"
           >
             <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24">
@@ -75,6 +77,7 @@ export default function Navbar() {
           {/* Emergency 24/7 button */}
           <a
             href="tel:+66815697890"
+            onClick={() => trackEvent("click_phone", { location: "navbar_desktop" })}
             className="flex items-center gap-1.5 bg-red-soft text-white border-0 px-3.5 py-2 rounded-lg text-[12px] font-semibold cursor-pointer relative overflow-hidden group select-none animate-shimmer-btn decoration-transparent hover:opacity-90"
           >
             <div className="absolute inset-0 bg-white/10 -translate-x-full animate-shimmer" />
@@ -107,6 +110,7 @@ export default function Navbar() {
             href="https://wa.me/66815697890"
             target="_blank"
             rel="noopener noreferrer"
+            onClick={() => trackEvent("click_whatsapp", { location: "navbar_mobile" })}
             className="bg-[#25D366] text-white p-2 rounded-lg flex items-center justify-center"
           >
             <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
@@ -117,6 +121,7 @@ export default function Navbar() {
           {/* Emergency button (mobile) */}
           <a
             href="tel:+66815697890"
+            onClick={() => trackEvent("click_phone", { location: "navbar_mobile" })}
             className="bg-red-soft text-white p-2 rounded-lg flex items-center justify-center"
           >
             <PhoneCall className="w-4 h-4 animate-bounce" />

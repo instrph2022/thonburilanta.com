@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { useLanguage } from "@/context/LanguageContext";
 import { supabase } from "@/utils/supabase";
 import { Send, CheckCircle2, AlertCircle } from "lucide-react";
+import { trackEvent } from "@/utils/gtm";
 
 export default function InquiryForm() {
   const { language, t } = useLanguage();
@@ -77,8 +78,12 @@ export default function InquiryForm() {
 
       if (error) throw error;
 
+      // Track successful submission
+      trackEvent("inquiry_form_submit", { service_interest: serviceInterest });
+
       showStatusMsg({ type: "success", text: t("inqSuccess") });
       // Reset form
+
       setName("");
       setPhone("");
       setEmail("");
