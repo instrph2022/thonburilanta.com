@@ -62,6 +62,19 @@ export default function RootLayout({
             })(window,document,'script','dataLayer','GTM-TXQT3NJ3');
           `}
         </Script>
+        <Script
+          src="https://www.googletagmanager.com/gtag/js?id=G-JZ1D2VNBK5"
+          strategy="afterInteractive"
+        />
+        <Script id="google-analytics" strategy="afterInteractive">
+          {`
+            window.dataLayer = window.dataLayer || [];
+            function gtag(){dataLayer.push(arguments);}
+            gtag('js', new Date());
+
+            gtag('config', 'G-JZ1D2VNBK5');
+          `}
+        </Script>
       </head>
       <body
         className={`${inter.variable} ${prompt.variable} ${sarabun.variable} ${lora.variable} font-sans antialiased bg-warm-white text-dark`}
