@@ -109,11 +109,25 @@ jobs:
               except ValueError:
                   pass
               else:
-                  hostname = socket.gethostbyaddr(endpoint)[0]
-                  resolved = {ipaddress.ip_address(result[4][0]) for result in socket.getaddrinfo(hostname, 21)}
-                  if address not in resolved:
-                      raise RuntimeError('The FTPS reverse hostname did not resolve to the configured server')
-                  ftp.host = hostname
+                  # Inspect the CA-verified certificate without sending login data.
+                  discovery = ssl.create_default_context()
+                  discovery.check_hostname = False
+                  with FTP_TLS(context=discovery, timeout=15) as probe:
+                      probe.connect(endpoint)
+                      probe.auth()
+                      identities = probe.sock.getpeercert().get('subjectAltName', ())
+                  for kind, hostname in identities:
+                      if kind != 'DNS' or '*' in hostname:
+                          continue
+                      try:
+                          answers = socket.getaddrinfo(hostname, 21)
+                      except socket.gaierror:
+                          continue
+                      if any(ipaddress.ip_address(answer[4][0]) == address for answer in answers):
+                          ftp.host = hostname
+                          break
+                  else:
+                      raise RuntimeError('The FTPS certificate contained no DNS name resolving to the configured server')
               ftp.login(os.environ['FTP_USERNAME'], os.environ['FTP_PASSWORD'])
               ftp.prot_p()
               if b'Thonburi Lanta Clinic' not in read(ftp, 'httpdocs/index.html'):
