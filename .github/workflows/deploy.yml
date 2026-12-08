@@ -25,7 +25,9 @@ jobs:
           python3 - <<'PY'
           from ftplib import FTP_TLS, error_perm
           from io import BytesIO
+          import ipaddress
           import os
+          import socket
           import ssl
           from urllib.error import HTTPError
           from urllib.request import Request, urlopen
@@ -100,7 +102,18 @@ jobs:
                       return result.code, result.headers, result.read()
 
           with FTP_TLS(context=ssl.create_default_context(), timeout=15) as ftp:
-              ftp.connect(os.environ['FTP_SERVER'])
+              endpoint = os.environ['FTP_SERVER']
+              ftp.connect(endpoint)
+              try:
+                  address = ipaddress.ip_address(endpoint)
+              except ValueError:
+                  pass
+              else:
+                  hostname = socket.gethostbyaddr(endpoint)[0]
+                  resolved = {ipaddress.ip_address(result[4][0]) for result in socket.getaddrinfo(hostname, 21)}
+                  if address not in resolved:
+                      raise RuntimeError('The FTPS reverse hostname did not resolve to the configured server')
+                  ftp.host = hostname
               ftp.login(os.environ['FTP_USERNAME'], os.environ['FTP_PASSWORD'])
               ftp.prot_p()
               if b'Thonburi Lanta Clinic' not in read(ftp, 'httpdocs/index.html'):
