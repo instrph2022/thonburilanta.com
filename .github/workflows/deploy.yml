@@ -1,38 +1,147 @@
-name: Deploy Next.js to Plesk via FTP
-
+name: Deploy Coming Soon to Plesk
 on:
-  push:
-    branches:
-      - main
-
+  workflow_dispatch:
+    inputs:
+      action:
+        description: Plesk maintenance page
+        type: choice
+        options: [show, restore]
+        default: show
+permissions: {}
+concurrency: plesk-production
 jobs:
-  web-deploy:
-    name: Build and Deploy
+  coming-soon:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-    - name: Get latest code
-      uses: actions/checkout@v4
+      - name: Apply maintenance mode and verify production
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          DEPLOY_ACTION: ${{ inputs.action }}
+        run: |
+          python3 - <<'PY'
+          from ftplib import FTP_TLS, error_perm
+          from io import BytesIO
+          import os
+          import ssl
+          from urllib.error import HTTPError
+          from urllib.request import Request, urlopen
 
-    - name: Use Node.js
-      uses: actions/setup-node@v4
-      with:
-        node-version: '20'
-        cache: 'npm'
+          page_path = 'lanta-coming-soon-v2026-12-08.html'
+          heading = b'<h1 lang="en">Coming Soon</h1>'
+          rules = f'''# BEGIN LANTA COMING SOON
+          ErrorDocument 503 /{page_path}
+          RewriteEngine On
+          RewriteRule ^lanta-coming-soon-v2026-12-08[.]html$ - [END]
+          RewriteRule ^ - [R=503,L]
+          Header always set X-Robots-Tag "noindex, nofollow"
+          Header always set Cache-Control "no-store"
+          # END LANTA COMING SOON
 
-    - name: Install dependencies
-      run: npm ci
+          '''.encode()
+          page = '''<!doctype html>
+          <html lang="th">
+          <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1">
+          <meta name="robots" content="noindex, nofollow">
+          <title>Coming Soon | โรงพยาบาลธนบุรี ลันตา</title>
+          <style>
+            :root { color-scheme: light; font-family: system-ui, sans-serif; color: #124038; }
+            body { margin: 0; min-height: 100vh; display: grid; place-items: center;
+              background: radial-gradient(ellipse at top, #dceee7, #f7faf7 72%); }
+            main { box-sizing: border-box; width: min(42rem, calc(100% - 2rem)); padding: clamp(2rem, 8vw, 5rem) 1rem;
+              text-align: center; background: white; border: 1px solid #d6e6de; border-radius: 1.25rem;
+              box-shadow: 0 1.25rem 4rem #12403815; }
+            p { margin: 0; line-height: 1.6; }
+            .name { font-weight: 650; }
+            .translation { color: #406259; }
+            h1 { margin: 1.75rem 0 1rem; font-size: clamp(2.25rem, 8vw, 4.25rem); line-height: 1.1; }
+          </style>
+          <body><main>
+            <p class="name">โรงพยาบาลธนบุรี ลันตา</p>
+            <p class="translation" lang="en">Thonburi Lanta Hospital</p>
+            <h1 lang="en">Coming Soon</h1>
+            <p>เว็บไซต์จะเปิดให้บริการเร็ว ๆ นี้</p>
+            <p class="translation" lang="en">Our website will be available soon.</p>
+          </main></body></html>
+          '''.encode()
+          routes = ('/', '/index.html', '/packages', '/packages/', '/packages.html', '/faq', '/faq.html',
+                    '/admin/login', '/admin/login.html', '/th', '/en', '/th/packages/', '/en/packages',
+                    '/legacy/deep-link', '/packages?source=legacy')
 
-    - name: Build Project
-      run: npm run build
-      env:
-        NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
-        NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          def read(ftp, path):
+              output = BytesIO()
+              ftp.retrbinary(f'RETR {path}', output.write)
+              return output.getvalue()
 
-    - name: Sync files to Plesk via FTP
-      uses: SamKirkland/FTP-Deploy-Action@v4.3.5
-      with:
-        server: ${{ secrets.FTP_SERVER }}
-        username: ${{ secrets.FTP_USERNAME }}
-        password: ${{ secrets.FTP_PASSWORD }}
-        local-dir: ./out/
-        server-dir: ./httpdocs/
+          def read_rules(ftp):
+              try:
+                  return read(ftp, 'httpdocs/.htaccess')
+              except error_perm as error:
+                  if str(error).startswith('550') and 'no such file or directory' in str(error).lower():
+                      return None
+                  raise
+
+          def replace(ftp, path, contents):
+              stage = f'.lanta-stage-{os.environ["GITHUB_RUN_ID"]}-{os.environ["GITHUB_RUN_ATTEMPT"]}'
+              ftp.storbinary(f'STOR {stage}', BytesIO(contents))
+              ftp.rename(stage, path)
+
+          def response(route):
+              request = Request('https://thonburilanta.com' + route, headers={'Cache-Control': 'no-cache', 'User-Agent': 'ThonburiLanta-Deployment-Check'})
+              try:
+                  with urlopen(request, timeout=10) as result:
+                      return result.status, result.headers, result.read()
+              except HTTPError as result:
+                  with result:
+                      return result.code, result.headers, result.read()
+
+          with FTP_TLS(context=ssl.create_default_context(), timeout=15) as ftp:
+              ftp.connect(os.environ['FTP_SERVER'])
+              ftp.login(os.environ['FTP_USERNAME'], os.environ['FTP_PASSWORD'])
+              ftp.prot_p()
+              if b'Thonburi Lanta Clinic' not in read(ftp, 'httpdocs/index.html'):
+                  raise RuntimeError('The FTP document root did not match the existing site')
+              current = read_rules(ftp)
+              installed = (current or b'').startswith(rules)
+              if not installed and b'BEGIN LANTA COMING SOON' in (current or b''):
+                  raise RuntimeError('Unrecognized maintenance rules require review')
+
+              if os.environ['DEPLOY_ACTION'] == 'restore':
+                  if not installed:
+                      raise RuntimeError('No matching Coming Soon block to restore')
+                  replace(ftp, 'httpdocs/.htaccess', current[len(rules):])
+                  status, _, body = response('/')
+                  if status != 200 or heading in body:
+                      replace(ftp, 'httpdocs/.htaccess', current)
+                      raise RuntimeError('Could not verify the restored home page')
+                  print('Existing home page restored and verified')
+              else:
+                  replace(ftp, f'httpdocs/{page_path}', page)
+                  status, _, body = response('/' + page_path)
+                  if status != 200 or heading not in body:
+                      raise RuntimeError(f'Production did not serve the staged page (HTTP {status})')
+                  if read_rules(ftp) != current:
+                      raise RuntimeError('Server rules changed during staging')
+                  if not installed:
+                      replace(ftp, 'httpdocs/.htaccess', rules + (current or b''))
+                  try:
+                      for route in routes:
+                          status, headers, body = response(route)
+                          if status != 503 or heading not in body:
+                              raise RuntimeError(f'{route} did not display Coming Soon (HTTP {status})')
+                          if 'noindex' not in headers.get('X-Robots-Tag', '') or 'no-store' not in headers.get('Cache-Control', ''):
+                              raise RuntimeError(f'{route} did not send the maintenance headers')
+                          print(f'{route}: HTTP 503, Coming Soon confirmed', flush=True)
+                  except Exception:
+                      if not installed:
+                          if current is None:
+                              ftp.delete('httpdocs/.htaccess')
+                          else:
+                              replace(ftp, 'httpdocs/.htaccess', current)
+                          print('Original Plesk rules restored after verification failure', flush=True)
+                      raise
+          PY
